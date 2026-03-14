@@ -2,7 +2,6 @@
 
 An anime-themed recruiter dashboard powered by **Claude AI (Sonnet 4)** that analyzes candidate portfolios, cover letters, and writing samples against a creativity model trained on **532,486 Big Five personality profiles** + **MBTI LGBMClassifier**.
 
-
 ---
 
 ## 📁 Project Structure
