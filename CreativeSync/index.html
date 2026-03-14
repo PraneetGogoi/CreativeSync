@@ -1,0 +1,181 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>CreativeSync — AI Talent Matching Dashboard</title>
+<link href="https://fonts.googleapis.com/css2?family=Zen+Dots&family=Exo+2:wght@300;400;600;700;900&family=Noto+Sans+JP:wght@300;400;700&display=swap" rel="stylesheet"/>
+<link rel="stylesheet" href="css/styles.css"/>
+</head>
+<body>
+
+<!-- Sakura petals -->
+<div class="sakura-container" id="sakuraContainer"></div>
+
+<!-- Loading overlay -->
+<div class="loading-overlay" id="loadingOverlay">
+  <div class="loading-ring"></div>
+  <div class="loading-text">ANALYZING PROFILE</div>
+  <div class="loading-sub" id="loadingSubtext">Extracting NLP features</div>
+</div>
+
+<!-- Toast -->
+<div class="toast" id="toast">✨ <span id="toastMsg"></span></div>
+
+<header>
+  <div class="logo">
+    <div class="logo-icon">🌸</div>
+    <div>
+      <div class="logo-text">Creative<span>Sync</span></div>
+      <div class="header-subtitle">AI Talent Matching System v2.4</div>
+    </div>
+  </div>
+  <div class="header-right">
+    <div class="status-badge">
+      <span class="status-dot"></span>
+      LightGBM • ONLINE
+    </div>
+    <div class="status-badge" style="border-color: var(--sakura); color: var(--sakura); background: rgba(255,111,155,0.1);">
+      <span class="status-dot" style="background: var(--sakura);"></span>
+      532,486 Big5 Profiles
+    </div>
+  </div>
+</header>
+
+<main>
+  <!-- Upload -->
+  <div class="section-title">⬆ Upload Candidate Samples</div>
+  <div class="upload-zone" id="uploadZone" onclick="document.getElementById('fileInput').click()">
+    <span class="upload-icon">🎌</span>
+    <h3>Drop Portfolios or Cover Letters</h3>
+    <p>Upload multiple text files to batch analyze creative potential</p>
+    <div class="upload-formats">
+      <span class="fmt-badge">TXT</span>
+      <span class="fmt-badge">PDF</span>
+      <span class="fmt-badge">Direct Paste</span>
+    </div>
+    <input type="file" id="fileInput" multiple accept=".txt,.pdf" onchange="handleFileUpload(event)"/>
+  </div>
+
+  <div style="display:flex; gap:12px; margin-bottom:30px; flex-wrap:wrap;">
+    <button class="btn-primary" onclick="loadSamples()">✨ Load Sample Candidates</button>
+    <button class="btn-ghost" onclick="showPasteModal()">📝 Paste Text</button>
+    <button class="btn-ghost" onclick="clearAll()">🗑 Clear All</button>
+  </div>
+
+  <!-- Paste section -->
+  <div id="pasteSection" style="display:none; margin-bottom:24px;">
+    <div class="panel" style="padding:20px;">
+      <div class="panel-title">✍ PASTE CANDIDATE TEXT</div>
+      <input id="pasteName" placeholder="Candidate Name"
+        style="width:100%; background:var(--panel2); border:1px solid var(--border); border-radius:8px;
+               padding:10px 14px; color:var(--text); font-family:'Exo 2',sans-serif;
+               font-size:13px; margin-bottom:10px; outline:none;"/>
+      <textarea id="pasteText" rows="5"
+        placeholder="Paste portfolio text, cover letter, or writing sample here..."
+        style="width:100%; background:var(--panel2); border:1px solid var(--border); border-radius:8px;
+               padding:12px 14px; color:var(--text); font-family:'Noto Sans JP',sans-serif;
+               font-size:12px; resize:vertical; outline:none; line-height:1.7;"></textarea>
+      <div style="display:flex; gap:10px; margin-top:12px;">
+        <button class="btn-primary" onclick="analyzeFromPaste()" style="font-size:13px; padding:10px 22px;">Analyze →</button>
+        <button class="btn-ghost" onclick="document.getElementById('pasteSection').style.display='none'"
+                style="font-size:13px; padding:10px 18px;">Cancel</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Main dashboard grid -->
+  <div class="dashboard-grid">
+
+    <!-- Candidate Roster -->
+    <div class="panel" style="grid-column: 1;">
+      <div class="panel-title">👥 CANDIDATE ROSTER <span class="panel-title-icon" id="candidateCount">0</span></div>
+      <div class="candidate-list" id="candidateList">
+        <div class="empty-state">
+          <div class="empty-state-icon">🌙</div>
+          <p>No candidates yet.<br/>Load samples or upload files.</p>
+        </div>
+      </div>
+      <div class="corner-deco">⚔️</div>
+    </div>
+
+    <!-- Creative Fingerprint Radar -->
+    <div class="panel span-2">
+      <div class="panel-title">
+        🕸 CREATIVE FINGERPRINT
+        <div class="ideal-badge">🏆 vs 532K High-Openness Profiles</div>
+      </div>
+      <div id="radarEmpty" class="empty-state" style="padding:60px 20px;">
+        <div class="empty-state-icon">📡</div>
+        <p>Select a candidate to view their Creative Fingerprint</p>
+      </div>
+      <div id="radarContent" style="display:none;">
+        <svg id="radarCanvas" viewBox="0 0 420 340" width="100%" style="max-height:340px;"></svg>
+        <div style="display:flex; justify-content:center; gap:24px; margin-top:10px;">
+          <div style="display:flex; align-items:center; gap:6px; font-size:11px; color:var(--text-dim);">
+            <span style="display:inline-block;width:20px;height:2px;background:var(--neon-teal);border-radius:2px;"></span> Candidate
+          </div>
+          <div style="display:flex; align-items:center; gap:6px; font-size:11px; color:var(--text-dim);">
+            <span style="display:inline-block;width:20px;height:2px;background:var(--gold);border-radius:2px;"></span> Ideal Profile
+          </div>
+        </div>
+      </div>
+      <div class="corner-deco">🌸</div>
+    </div>
+
+    <!-- NLP Feature Scores -->
+    <div class="panel">
+      <div class="panel-title">📊 NLP FEATURE SCORES</div>
+      <div id="scoresContent">
+        <div class="empty-state" style="padding:30px 10px;">
+          <div class="empty-state-icon">📈</div>
+          <p>Awaiting analysis</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- AI Verdict -->
+    <div class="panel">
+      <div class="panel-title">🤖 AI VERDICT</div>
+      <div id="verdictContent">
+        <div class="empty-state" style="padding:30px 10px;">
+          <div class="empty-state-icon">🔮</div>
+          <p>Select candidate</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- Text Analysis -->
+    <div class="panel">
+      <div class="panel-title">🔍 TEXT ANALYSIS</div>
+      <div id="textContent">
+        <div class="empty-state" style="padding:30px 10px;">
+          <div class="empty-state-icon">📜</div>
+          <p>Awaiting text</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- Leaderboard -->
+    <div class="panel span-3">
+      <div class="panel-title">🏅 CANDIDATE LEADERBOARD</div>
+      <div id="leaderboardContent">
+        <div class="empty-state" style="padding: 24px;">
+          <div class="empty-state-icon">🎌</div>
+          <p>Analyze candidates to see rankings</p>
+        </div>
+      </div>
+    </div>
+
+  </div>
+</main>
+
+<!-- Scripts (order matters) -->
+<script src="js/config.js"></script>
+<script src="js/api.js"></script>
+<script src="js/samples.js"></script>
+<script src="js/render.js"></script>
+<script src="js/ui.js"></script>
+<script src="js/main.js"></script>
+</body>
+</html>
